@@ -1,0 +1,6 @@
+id = "message-time"
+name = "Message time"
+version = "0.1.0"
+contract = "1.22"
+description = "Shows message timestamps in the message footer."
+entry = "init.js"
