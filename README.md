@@ -1,88 +1,92 @@
 # OpenCode Message Time
 
-Локальный GUI-плагин для **OpenCode Desktop 2.6.4+**, который показывает время отправки вашего сообщения и время завершения ответа модели в футере ответа.
+**Languages:** English | [Русский](README.RUS.md)
 
-## Возможности
+A local GUI plugin for **OpenCode Desktop 2.6.4+** that shows when you sent your message and when the model finished its reply in the assistant response footer.
 
-- Во время работы ассистента:
+## Features
 
-  `🕒 Вы: 21:45 · Готовлю ответ...`
+- While the assistant is working:
 
-- После полного завершения хода (размышления, вызовы инструментов, субагенты и т.д.):
+  `🕒 Вы: 21:45 · Готовлю ответ...` *(You: 21:45 · Preparing response...)*
 
-  `🕒 Вы: 21:45 · Ответ: 21:47`
+- After the turn has fully finished (reasoning, tool calls, subagents, etc.):
 
-  Время ответа берётся у последнего шага хода после появления завершающей границы `idle`, а не у первого шага ассистента.
+  `🕒 Вы: 21:45 · Ответ: 21:47` *(You: 21:45 · Reply: 21:47)*
 
-- Время отображается в локальном часовом поясе пользователя.
-- Для сообщений не за сегодняшний день показываются дата и время.
-- При наведении на строку времени во всплывающей подсказке показывается полная дата и время отправки/ответа.
+  The reply time is taken from the last step of the turn after the terminating `idle` boundary appears, not from the assistant's first step.
 
-## Ограничения
+- Times are displayed in the user's local time zone.
+- Messages from previous days include the date and time.
+- Hovering over the time row shows the full send/reply date and time in a tooltip.
 
-- Плагин использует экспериментальный GUI Plugin API OpenCode Desktop (Psychoscript, contract `1.22`). После крупных обновлений OpenCode API может измениться, и плагин потребуется обновить.
-- Строка времени выводится в футере ответа ассистента (`session.message.footer`). В GUI Plugin API нет слота для постоянного вывода времени рядом с сообщением пользователя, поэтому время своего сообщения по-прежнему видно только при наведении на него.
-- Плагин анализирует последние 200 сообщений сессии. Для более старых сообщений, не попавших в этот список, время сообщения пользователя может не отображаться, а время ответа берётся из данных самого сообщения.
-- Плагин запрашивает только UI и read-only доступ; никакие привилегированные системные capability не запрашиваются.
+## Limitations
 
-## Требования
+- The plugin uses the experimental OpenCode Desktop GUI Plugin API (Psychoscript, contract `1.22`). The API may change after major OpenCode updates, and the plugin may need to be updated.
+- The time row is rendered in the assistant reply footer (`session.message.footer`). The GUI Plugin API has no slot for a persistent timestamp next to a user message, so the time of your own message is still visible only on hover.
+- The plugin reads the latest 200 messages of the session. For older messages outside this window, the user message time may not be shown, and the reply time is taken from the message data itself.
+- UI labels inside the plugin are currently hardcoded in Russian.
+- The plugin requests only UI and read-only access; no privileged system capabilities are requested.
 
-- OpenCode Desktop `2.6.4` (проверено на Windows, GUI plugin contract `1.22`).
-- Node.js и сборка не требуются — плагин состоит из `plugin.toml` и `init.js`.
+## Requirements
 
-## Установка
+- OpenCode Desktop `2.6.4` (tested on Windows, GUI plugin contract `1.22`).
+- No Node.js or build step is required — the plugin consists of `plugin.toml` and `init.js`.
 
-Скопируйте или склонируйте репозиторий в папку локальных плагинов OpenCode:
+## Installation
+
+Copy or clone the repository into OpenCode's local plugins folder:
 
 - Windows: `%USERPROFILE%\.config\opencode\plugins\opencode-message-time`
 - Linux/macOS: `~/.config/opencode/plugins/opencode-message-time`
 
-Пример для Windows PowerShell:
+Example for Windows PowerShell:
 
 ```powershell
 git clone https://github.com/BlackWitcher/OpenCode-Message-Time.git `
   "$env:USERPROFILE\.config\opencode\plugins\opencode-message-time"
 ```
 
-Затем перезапустите OpenCode Desktop или перезагрузите конфигурацию. При первом запуске OpenCode покажет диалог подтверждения:
+Then restart OpenCode Desktop or reload the configuration. On first launch OpenCode will show a trust confirmation dialog:
 
-> Включить плагин «Message time»? — **Включить**
+> Enable plugin “Message time”? — **Enable**
 
-После этого время появится под ответами ассистента.
+After that the time will appear under the assistant's replies.
 
-## Обновление
+## Updating
 
 ```powershell
 cd "$env:USERPROFILE\.config\opencode\plugins\opencode-message-time"
 git pull
 ```
 
-После изменения файлов плагина OpenCode может снова запросить подтверждение доверия.
+After plugin files change, OpenCode may ask for trust confirmation again.
 
-## Удаление
+## Removal
 
-Удалите папку `opencode-message-time` из `...\.config\opencode\plugins\` и перезапустите OpenCode.
+Delete the `opencode-message-time` folder from `...\.config\opencode\plugins\` and restart OpenCode.
 
-## Как это работает
+## How It Works
 
-- `plugin.toml` — манифест GUI-плагина (`id = "message-time"`, `entry = "init.js"`, contract `1.22`).
-- `init.js` регистрирует слот `session.message.footer` и с помощью сервисов `Server`, `Sessions`, `System` и `I18n`:
-  - загружает сообщения текущей сессии через `GET /api/session/{sessionId}/message`;
-  - находит сообщение пользователя, инициировавшее ход, и последний шаг ассистента в этом ходе;
-  - до появления `idle` показывает `Готовлю ответ...` без времени окончания;
-  - после завершения хода показывает `time.completed` последнего шага ассистента.
+- `plugin.toml` — GUI plugin manifest (`id = "message-time"`, `entry = "init.js"`, contract `1.22`).
+- `init.js` registers the `session.message.footer` slot and uses the `Server`, `Sessions`, `System`, and `I18n` services to:
+  - load the current session's messages via `GET /api/session/{sessionId}/message`;
+  - find the user message that started the turn and the last assistant step of that turn;
+  - show `Готовлю ответ...` without a completion time until `idle` appears;
+  - after the turn finishes, show `time.completed` of the last assistant step.
 
-## Структура
+## Repository Structure
 
 ```text
 .
-├── init.js       # Исходный код GUI-плагина
-├── plugin.toml   # Манифест плагина
-├── README.md
+├── init.js        # GUI plugin source
+├── plugin.toml    # Plugin manifest
+├── README.md      # English README
+├── README.RUS.md  # Russian README
 ├── LICENSE
 └── .gitignore
 ```
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
